@@ -1,0 +1,152 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() 
+        && request.auth.token.email == "rooh1dodo@gmail.com" 
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string 
+        && id.size() <= 128 
+        && id.matches('^[a-zA-Z0-9_\\-\\.]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation for AppReview
+    function isValidAppReview(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.iconUrl is string && data.iconUrl.size() <= 2000
+        && data.rating is number && data.rating >= 0 && data.rating <= 5
+        && data.description is string && data.description.size() <= 100000
+        && data.playStoreUrl is string && data.playStoreUrl.size() <= 2000
+        && (!data.keys().hasAll(['appStoreUrl']) || (data.appStoreUrl is string && data.appStoreUrl.size() <= 2000))
+        && data.category is string && data.category.size() <= 100
+        && (data.tags is list || !data.keys().hasAll(['tags']))
+        && (data.createdAt == request.time || data.createdAt == null);
+    }
+
+    // Validation for GlobalSettings
+    function isValidSettings(data) {
+      return data.enableAds is bool
+        && data.adsHeaderCode is string && data.adsHeaderCode.size() <= 10000
+        && data.adsMiddleCode is string && data.adsMiddleCode.size() <= 10000
+        && data.adsBottomCode is string && data.adsBottomCode.size() <= 10000
+        && data.adsTxtContent is string && data.adsTxtContent.size() <= 50000;
+    }
+
+    // Validation for Subscriber
+    function isValidSubscriber(data) {
+      return data.subscribedAt == request.time
+        && (!data.keys().hasAll(['email']) || (data.email is string && data.email.size() <= 200))
+        && (!data.keys().hasAll(['deviceInfo']) || (data.deviceInfo is string && data.deviceInfo.size() <= 500));
+    }
+
+    // Validation for OneSignalNotification
+    function isValidNotification(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.message is string && data.message.size() > 0 && data.message.size() <= 2000
+        && data.status is string && data.status.size() <= 50
+        && data.sentAt == request.time;
+    }
+
+    // Validation for AppRequest
+    function isValidAppRequest(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && (!data.keys().hasAll(['notes']) || (data.notes is string && data.notes.size() <= 1000))
+        && data.os is string && (data.os == "android" || data.os == "ios")
+        && data.createdAt == request.time;
+    }
+
+    // Validation for Review
+    function isValidReview(data) {
+      return data.appId is string && data.appId.size() > 0 && data.appId.size() <= 128
+        && data.appName is string && data.appName.size() > 0 && data.appName.size() <= 200
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.text is string && data.text.size() > 0 && data.text.size() <= 1000
+        && data.createdAt == request.time;
+    }
+
+    // Apps collection rules
+    match /apps/{appId} {
+      allow read: if true; // Publicly readable for dynamic content and SEO crawling
+      
+      allow create: if isAdmin() 
+        && isValidId(appId) 
+        && isValidAppReview(incoming());
+
+      allow update: if isAdmin() 
+        && isValidId(appId)
+        && isValidAppReview(incoming())
+        // Keep createdAt immutable
+        && incoming().createdAt == existing().createdAt;
+
+      allow delete: if isAdmin();
+    }
+
+    // Settings collection rules
+    match /settings/{settingsId} {
+      allow read: if true; // AdSense configurations are readable by the client
+      
+      allow create: if isAdmin() 
+        && isValidId(settingsId) 
+        && isValidSettings(incoming());
+
+      allow update: if isAdmin() 
+        && isValidId(settingsId)
+        && isValidSettings(incoming());
+
+      allow delete: if isAdmin();
+    }
+
+    // Subscribers collection rules - Anyone can subscribe, only Admin can read
+    match /subscribers/{subscriberId} {
+      allow create: if isValidId(subscriberId) && isValidSubscriber(incoming());
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Notifications history rules - Only Admin can read/write
+    match /notifications/{notificationId} {
+      allow create: if isAdmin() && isValidId(notificationId) && isValidNotification(incoming());
+      allow read, update, delete: if isAdmin();
+    }
+
+    // App Requests rules - Anyone can request, Admin can read/delete
+    match /appRequests/{requestId} {
+      allow create: if isValidId(requestId) && isValidAppRequest(incoming());
+      allow read, delete: if isAdmin();
+    }
+
+    // User reviews/ratings rules - Anyone can read and add reviews, Admin can delete
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isValidId(reviewId) && isValidReview(incoming());
+      allow update, delete: if isAdmin();
+    }
+
+    // Test collection rules for connection verification
+    match /test/{testId} {
+      allow read: if true;
+    }
+  }
+}

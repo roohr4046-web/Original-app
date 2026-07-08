@@ -1,0 +1,108 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Cairo", "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Base resets to fit Arabic layout seamlessly */
+body {
+  font-family: var(--font-sans);
+  direction: rtl; /* RTL direction for Arabic */
+  text-align: right;
+  background-color: #ffffff; /* Pure white background */
+  color: #000000; /* Pure black text */
+  transition-property: background-color, border-color, color, fill, stroke;
+  transition-duration: 300ms;
+}
+
+html.dark body {
+  background-color: #000000; /* Pure black background for dark mode */
+  color: #ffffff; /* Pure white text */
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* AdSense slot simulator styling */
+.adsense-simulator-badge {
+  background: linear-gradient(135deg, #fef08a 0%, #fef3c7 100%);
+  border: 1px dashed #ca8a04;
+}
+
+/* Global transitions and high-contrast dark mode overrides */
+* {
+  transition-property: background-color, border-color, text-decoration-color, fill, stroke;
+  transition-duration: 200ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html.dark input, 
+html.dark textarea, 
+html.dark select {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border-color: #27272a !important;
+}
+
+html.dark table {
+  color: #ffffff !important;
+}
+
+html.dark th {
+  color: #a1a1aa !important;
+}
+
+html.dark tr:hover {
+  background-color: #09090b !important;
+}
+
+html.dark .bg-white {
+  background-color: #000000 !important;
+}
+
+html.dark .text-slate-900 {
+  color: #ffffff !important;
+}
+
+html.dark .text-slate-800 {
+  color: #f4f4f5 !important;
+}
+
+html.dark .text-slate-700 {
+  color: #e4e4e7 !important;
+}
+
+html.dark .text-slate-600 {
+  color: #d4d4d8 !important;
+}
+
+html.dark .text-slate-500 {
+  color: #a1a1aa !important;
+}
+
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-300 {
+  border-color: #27272a !important;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-100 {
+  background-color: #09090b !important;
+}
+
